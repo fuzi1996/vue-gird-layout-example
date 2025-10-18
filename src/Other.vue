@@ -1,105 +1,223 @@
-<template>
-  <div id="other">
-    <h1>Vue Grid Layout 示例</h1>
-    <div class="layout-container">
-      <grid-layout
-        :layout.sync="layout"
-        :col-num="12"
-        :row-height="30"
-        :is-draggable="true"
-        :is-resizable="true"
-        :is-mirrored="false"
-        :vertical-compact="true"
-        :margin="[10, 10]"
-        :use-css-transforms="true"
-      >
-        <grid-item
-          v-for="item in layout"
-          :key="item.i"
-          :x="item.x"
-          :y="item.y"
-          :w="item.w"
-          :h="item.h"
-          :i="item.i"
-        >
-          <div class="grid-item-content">
-            <span class="text">{{ item.text }}</span>
-            <el-button
-              type="danger"
-              size="mini"
-              @click="removeItem(item.i)"
-              class="remove-btn"
-            >
-              删除
-            </el-button>
-          </div>
-        </grid-item>
-      </grid-layout>
-
-      <div class="controls">
-        <el-button type="primary" @click="addItem">添加网格项</el-button>
-        <el-button @click="resetLayout">重置布局</el-button>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script>
-import { GridLayout, GridItem } from 'vue-grid-layout'
-
 export default {
   name: "Other",
-  components: {
-    GridLayout,
-    GridItem
-  },
   data() {
     return {
-      layout: [
-        { x: 0, y: 0, w: 2, h: 3, i: "0", text: "卡片 1" },
-        { x: 2, y: 0, w: 2, h: 3, i: "1", text: "卡片 2" },
-        { x: 4, y: 0, w: 2, h: 3, i: "2", text: "卡片 3" },
-        { x: 6, y: 0, w: 2, h: 3, i: "3", text: "卡片 4" },
-        { x: 8, y: 0, w: 2, h: 3, i: "4", text: "卡片 5" },
-        { x: 10, y: 0, w: 2, h: 3, i: "5", text: "卡片 6" },
-        { x: 0, y: 3, w: 3, h: 3, i: "6", text: "大卡片 1" },
-        { x: 3, y: 3, w: 3, h: 3, i: "7", text: "大卡片 2" },
-        { x: 6, y: 3, w: 3, h: 3, i: "8", text: "大卡片 3" },
-        { x: 9, y: 3, w: 3, h: 3, i: "9", text: "大卡片 4" }
-      ]
+      loading: true,
+      parentComponentStatus: '',
+      exampleComponent: null,
+      error: null
     }
   },
+  mounted() {
+    this.checkAccessMethod()
+    this.initializeComponent()
+  },
   methods: {
-    addItem() {
-      const newItem = {
-        x: (this.layout.length * 2) % 12,
-        y: Math.floor(this.layout.length / 6) * 3,
-        w: 2,
-        h: 3,
-        i: this.layout.length.toString(),
-        text: `新卡片 ${this.layout.length + 1}`
+    checkAccessMethod() {
+      // 检查是否在 iframe 中
+      if (window.self === window.top) {
+        // 不在 iframe 中，说明是直接访问
+        this.showRedirectMessage()
+        // 延迟跳转，让用户看到提示信息
+        setTimeout(() => {
+          window.location.href = '/index.html'
+        }, 2000)
       }
-      this.layout.push(newItem)
     },
 
-    removeItem(id) {
-      this.layout = this.layout.filter(item => item.i !== id)
+    showRedirectMessage() {
+      // 显示重定向提示
+      this.parentComponentStatus = '检测到直接访问，将在 2 秒后跳转到主页面...'
+      this.error = '请通过主页面访问此功能'
     },
 
-    resetLayout() {
-      this.layout = [
-        { x: 0, y: 0, w: 2, h: 3, i: "0", text: "卡片 1" },
-        { x: 2, y: 0, w: 2, h: 3, i: "1", text: "卡片 2" },
-        { x: 4, y: 0, w: 2, h: 3, i: "2", text: "卡片 3" },
-        { x: 6, y: 0, w: 2, h: 3, i: "3", text: "卡片 4" },
-        { x: 8, y: 0, w: 2, h: 3, i: "4", text: "卡片 5" },
-        { x: 10, y: 0, w: 2, h: 3, i: "5", text: "卡片 6" },
-        { x: 0, y: 3, w: 3, h: 3, i: "6", text: "大卡片 1" },
-        { x: 3, y: 3, w: 3, h: 3, i: "7", text: "大卡片 2" },
-        { x: 6, y: 3, w: 3, h: 3, i: "8", text: "大卡片 3" },
-        { x: 9, y: 3, w: 3, h: 3, i: "9", text: "大卡片 4" }
-      ]
+    initializeComponent() {
+      // 如果已经在重定向过程中，不执行初始化
+      if (window.self === window.top) {
+        this.loading = false
+        return
+      }
+
+      this.loading = true
+      this.error = null
+
+      try {
+        // 尝试从父页面获取 Example 组件
+        if (this.getParentExampleComponent()) {
+          this.parentComponentStatus = '成功连接到父页面 Example 组件'
+          console.log('成功初始化组件')
+        } else {
+          throw new Error('无法访问父页面 Example 组件')
+        }
+      } catch (error) {
+        console.error('初始化失败:', error)
+        this.error = error.message
+        this.parentComponentStatus = '组件加载失败，请检查父页面是否正确提供 Example 组件'
+      } finally {
+        this.loading = false
+      }
+    },
+
+    getParentExampleComponent() {
+      try {
+        // 安全地获取父页面的 Example 组件
+        if (window.parent && window.parent.exampleComponent) {
+          this.exampleComponent = window.parent.exampleComponent
+          console.log('成功获取 Example 组件:', this.exampleComponent.name || 'Example')
+          return true
+        }
+        return false
+      } catch (error) {
+        console.error('获取父页面组件失败:', error)
+        return false
+      }
+    },
+
+    refreshComponent() {
+      this.initializeComponent()
     }
+  },
+
+  render(h) {
+    // 检查是否在重定向中
+    if (window.self === window.top) {
+      return h('div', {
+        attrs: { id: 'other' },
+        style: {
+          textAlign: 'center',
+          padding: '50px',
+          fontFamily: 'Arial, sans-serif'
+        }
+      }, [
+        h('h1', { style: { color: '#409eff', marginBottom: '30px' } }, '页面重定向'),
+        h('div', { style: { marginBottom: '30px' } }, [
+          h('div', { style: { fontSize: '18px', marginBottom: '15px' } }, '🔄 正在跳转到主页面...'),
+          h('div', { style: { fontSize: '14px', color: '#909399' } }, this.parentComponentStatus),
+          h('div', { style: { fontSize: '14px', color: '#f56c6c', marginTop: '10px' } }, this.error)
+        ]),
+        h('div', { style: { color: '#67c23a', fontSize: '14px' } }, '请使用主页面访问 Grid Layout 功能')
+      ])
+    }
+
+    // 加载状态
+    if (this.loading) {
+      return h('div', {
+        attrs: { id: 'other' },
+        style: {
+          textAlign: 'center',
+          padding: '50px',
+          fontFamily: 'Arial, sans-serif'
+        }
+      }, [
+        h('h1', 'Vue Grid Layout 示例'),
+        h('div', '正在加载父页面组件...')
+      ])
+    }
+
+    // 错误状态
+    if (this.error) {
+      return h('div', {
+        attrs: { id: 'other' },
+        style: {
+          textAlign: 'center',
+          padding: '50px',
+          fontFamily: 'Arial, sans-serif'
+        }
+      }, [
+        h('h1', 'Vue Grid Layout 示例'),
+        h('div', { style: { color: '#f56c6c', marginBottom: '20px' } }, [
+          h('p', `错误: ${this.error}`),
+          h('p', { style: { fontSize: '14px', color: '#909399' } }, this.parentComponentStatus)
+        ]),
+        h('button', {
+          on: { click: this.refreshComponent },
+          style: {
+            padding: '10px 20px',
+            backgroundColor: '#409eff',
+            color: 'white',
+            border: 'none',
+            borderRadius: '4px',
+            cursor: 'pointer'
+          }
+        }, '重新加载')
+      ])
+    }
+
+    // 成功状态 - 直接渲染 Example 组件，不传递任何 props
+    if (this.exampleComponent) {
+      return h('div', { attrs: { id: 'other' } }, [
+        // 状态信息
+        h('div', {
+          style: {
+            padding: '10px',
+            margin: '10px auto',
+            maxWidth: '1200px',
+            backgroundColor: '#f0f9ff',
+            border: '1px solid #b3d8ff',
+            borderRadius: '4px',
+            color: '#409eff',
+            fontSize: '14px'
+          }
+        }, this.parentComponentStatus),
+
+        // 直接渲染父页面的 Example 组件，让它使用自己的数据
+        h(this.exampleComponent),
+
+        // 刷新按钮
+        h('div', {
+          style: {
+            textAlign: 'center',
+            marginTop: '20px',
+            padding: '20px'
+          }
+        }, [
+          h('button', {
+            on: { click: this.refreshComponent },
+            style: {
+              padding: '8px 16px',
+              backgroundColor: '#67c23a',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer'
+            }
+          }, '刷新组件'),
+          h('span', {
+            style: {
+              marginLeft: '10px',
+              fontSize: '12px',
+              color: '#909399'
+            }
+          }, '组件使用自己的布局数据')
+        ])
+      ])
+    }
+
+    // 空状态
+    return h('div', {
+      attrs: { id: 'other' },
+      style: {
+        textAlign: 'center',
+        padding: '50px',
+        fontFamily: 'Arial, sans-serif'
+      }
+    }, [
+      h('h1', 'Vue Grid Layout 示例'),
+      h('div', { style: { color: '#909399' } }, '无法加载组件'),
+      h('button', {
+        on: { click: this.refreshComponent },
+        style: {
+          padding: '10px 20px',
+          backgroundColor: '#409eff',
+          color: 'white',
+          border: 'none',
+          borderRadius: '4px',
+          cursor: 'pointer',
+          marginTop: '20px'
+        }
+      }, '重新加载')
+    ])
   }
 }
 </script>
@@ -111,8 +229,13 @@ export default {
   -moz-osx-font-smoothing: grayscale;
   text-align: center;
   color: #2c3e50;
-  margin-top: 60px;
+  margin-top: 30px;
   padding: 20px;
+}
+
+.info-panel {
+  max-width: 1200px;
+  margin: 0 auto 20px;
 }
 
 .layout-container {
@@ -163,6 +286,16 @@ export default {
 
 .controls .el-button {
   margin: 0 10px;
+}
+
+.loading-container {
+  max-width: 600px;
+  margin: 100px auto;
+  text-align: center;
+}
+
+.error-message {
+  padding: 20px;
 }
 
 .vue-grid-layout {

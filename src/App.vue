@@ -9,6 +9,7 @@
           frameborder="0"
           class="grid-iframe"
           title="Vue Grid Layout 示例"
+          @load="onIframeLoad"
         ></iframe>
       </div>
     </div>
@@ -16,8 +17,19 @@
 </template>
 
 <script>
+import Example from './example.vue'
+
 export default {
   name: "App",
+  mounted() {
+    window.exampleComponent = Example
+  },
+  methods: {
+    onIframeLoad() {
+      // iframe 加载完成后，可以将数据传递给子页面
+      console.log('iframe 加载完成')
+    }
+  }
 };
 </script>
 
